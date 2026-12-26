@@ -1,0 +1,202 @@
+export type Timeframe = "overall" | "month" | "week" | "today";
+
+export interface FilterParams {
+  district?: string;
+  upazila?: string;
+  timeframe?: Timeframe;
+}
+
+export interface FilterOptionsPayload {
+  districts: string[];
+  allUpazilas: string[];
+  upazilasByDistrict: Record<string, string[]>;
+}
+
+export function normalizeTimeframe(raw: string | null | undefined): Timeframe {
+  const value = (raw || "overall").trim().toLowerCase();
+  if (value === "today" || value === "week" || value === "month" || value === "overall") {
+    return value;
+  }
+  return "overall";
+}
+
+/**
+ * Split ODK select_multiple space-separated values into clean unique tokens.
+ */
+export function splitOdkTokens(value: unknown): string[] {
+  if (value === null || value === undefined) return [];
+  if (Array.isArray(value)) {
+    const out: string[] = [];
+    for (const item of value) {
+      out.push(...splitOdkTokens(item));
+    }
+    return Array.from(new Set(out));
+  }
+  const str = String(value).trim();
+  if (!str) return [];
+  const parts = str
+    .split(/[\s,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return Array.from(new Set(parts));
+}
+
+const KNOWN_LABELS: Record<string, string> = {
+  kiln_visit: "Kiln Visit",
+  training_multiple_kiln_worker: "Training (Multiple Kiln Workers)",
+  meeting_training_multiple_kiln_worker: "Meeting / Training (Multiple Kilns)",
+  loading_zig_zag_2: "Loading Zig-Zag 2",
+  cont_loading_zig_zag_2: "Continue Loading Zig-Zag 2",
+  interested_loading_zig_zag_2: "Interested in Zig-Zag 2",
+  not_interested_loading_zig_zag_2: "Not Interested in Zig-Zag 2",
+  stop_loading_zig_zag_2: "Stopped Loading Zig-Zag 2",
+  singleman_firing: "Single-Man Firing",
+  train_workers: "Train Workers",
+  meeting_training: "Meeting / Training",
+  other: "Other",
+};
+
+export function formatLabel(raw: string | null | undefined): string {
+  if (!raw || !raw.trim()) return "Unspecified";
+  const trimmed = raw.trim();
+  if (KNOWN_LABELS[trimmed]) return KNOWN_LABELS[trimmed];
+  return trimmed
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+/**
+ * Extract normalized YYYY-MM-DD date string from a record value or ISO timestamp.
+ */
+export function toIsoDateOnly(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value.toISOString().slice(0, 10);
+  }
+  const str = String(value).trim();
+  if (!str) return null;
+  const direct = str.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (direct) return direct[1];
+  const parsed = new Date(str);
+  if (!Number.isNaN(parsed.getTime())) {
+    return parsed.toISOString().slice(0, 10);
+  }
+  return null;
+}
+
+export function getLocalTodayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function shiftIsoDate(isoDate: string, deltaDays: number): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  return dt.toISOString().slice(0, 10);
+}
+
+export function matchesTimeframe(
+  recordDateIso: string | null,
+  timeframe: Timeframe,
+  todayIso: string = getLocalTodayIso()
+): boolean {
+  if (timeframe === "overall") return true;
+  if (!recordDateIso) return false;
+
+  if (timeframe === "today") {
+    return recordDateIso === todayIso;
+  }
+  if (timeframe === "week") {
+    const start = shiftIsoDate(todayIso, -6);
+    return recordDateIso >= start && recordDateIso <= todayIso;
+  }
+  if (timeframe === "month") {
+    const start = shiftIsoDate(todayIso, -29);
+    return recordDateIso >= start && recordDateIso <= todayIso;
+  }
+  return true;
+}
+
+export function extractDistrict(doc: Record<string, unknown>, isRepeat: boolean): string {
+  const flat =
+    typeof doc.flat_data === "object" && doc.flat_data !== null
+      ? (doc.flat_data as Record<string, unknown>)
+      : doc;
+
+  const candidates = isRepeat
+    ? [flat.kiln_district_repeat, flat.kiln_district, flat.district, doc.kiln_district_repeat, doc.kiln_district]
+    : [flat.kiln_district, flat.district, flat.kiln_district_repeat, doc.kiln_district];
+
+  for (const candidate of candidates) {
+    if (candidate !== null && candidate !== undefined && String(candidate).trim()) {
+      return String(candidate).trim();
+    }
+  }
+  return "";
+}
+
+export function extractUpazila(doc: Record<string, unknown>, isRepeat: boolean): string {
+  const flat =
+    typeof doc.flat_data === "object" && doc.flat_data !== null
+      ? (doc.flat_data as Record<string, unknown>)
+      : doc;
+
+  const candidates = isRepeat
+    ? [flat.kiln_upazila_repeat, flat.kiln_upazila, flat.upazila, doc.kiln_upazila_repeat, doc.kiln_upazila]
+    : [flat.kiln_upazila, flat.upazila, flat.kiln_upazila_repeat, doc.kiln_upazila];
+
+  for (const candidate of candidates) {
+    if (candidate !== null && candidate !== undefined && String(candidate).trim()) {
+      return String(candidate).trim();
+    }
+  }
+  return "";
+}
+
+export function extractRecordDate(doc: Record<string, unknown>, isRepeat: boolean): string | null {
+  const flat =
+    typeof doc.flat_data === "object" && doc.flat_data !== null
+      ? (doc.flat_data as Record<string, unknown>)
+      : doc;
+
+  const candidates = isRepeat
+    ? [flat.date_repeat, flat.date, doc.submitted_at, doc.synced_at]
+    : [flat.date, flat.date_repeat, doc.submitted_at, doc.synced_at];
+
+  for (const candidate of candidates) {
+    const iso = toIsoDateOnly(candidate);
+    if (iso) return iso;
+  }
+  return null;
+}
+
+export function matchesFilters(
+  doc: Record<string, unknown>,
+  isRepeat: boolean,
+  filters: FilterParams,
+  todayIso: string = getLocalTodayIso()
+): boolean {
+  const targetDistrict = (filters.district || "").trim().toLowerCase();
+  if (targetDistrict) {
+    const docDistrict = extractDistrict(doc, isRepeat).toLowerCase();
+    if (docDistrict !== targetDistrict) return false;
+  }
+
+  const targetUpazila = (filters.upazila || "").trim().toLowerCase();
+  if (targetUpazila) {
+    const docUpazila = extractUpazila(doc, isRepeat).toLowerCase();
+    if (docUpazila !== targetUpazila) return false;
+  }
+
+  const tf = normalizeTimeframe(filters.timeframe);
+  if (tf !== "overall") {
+    const recDate = extractRecordDate(doc, isRepeat);
+    if (!matchesTimeframe(recDate, tf, todayIso)) return false;
+  }
+
+  return true;
+}
