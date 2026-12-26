@@ -221,7 +221,6 @@ export default function DasboardPageModule() {
                 <BarChart
                   data={data.activitiesDoneBar}
                   layout="vertical"
-                  margin={{ top: 8, right: 24, left: 12, bottom: 8 }}
                   margin={{ top: 8, right: 42, left: 12, bottom: 8 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
@@ -241,7 +240,6 @@ export default function DasboardPageModule() {
                       fontSize: "0.84rem",
                     }}
                   />
-                  <Bar dataKey="count" fill="#0f766e" radius={[0, 6, 6, 0]} maxBarSize={28} />
                   <Bar dataKey="count" fill="#0f766e" radius={[0, 6, 6, 0]} maxBarSize={28}>
                     <LabelList
                       dataKey="count"

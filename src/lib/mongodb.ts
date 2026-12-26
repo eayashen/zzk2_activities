@@ -16,8 +16,9 @@ async function getMongoClient(): Promise<MongoClient> {
     globalCache.__activitiesViewMongoUri !== mongodbUri
   ) {
     const client = new MongoClient(mongodbUri, {
-      serverSelectionTimeoutMS: 4500,
-      connectTimeoutMS: 4500,
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 5000,
+      connectTimeoutMS: 5000,
     });
     globalCache.__activitiesViewMongoUri = mongodbUri;
     globalCache.__activitiesViewMongoClient = client.connect().catch((err) => {
