@@ -53,9 +53,7 @@ export default function InterestedPageModule() {
         <div>
           <h1>Interested, Not Interested &amp; Stopped</h1>
           <p>
-            Tracks Zig-Zag 2 interest status, intended start dates (
-            <code>zigzag_2_interested</code>), and stop reasons (
-            <code>zigzag_2_stop_reason</code>) from Table 2.
+            Tracks Zig-Zag 2 interest status, intended start dates, and stop reasons from Table 2.
           </p>
         </div>
       </div>
@@ -73,7 +71,7 @@ export default function InterestedPageModule() {
             {loading && !data ? "—" : (data?.interestedCount ?? 0).toLocaleString()}
           </span>
           <span className="kpi-sub">
-            <code>interested_loading_zig_zag_2</code>
+            {/* <code>interested_loading_zig_zag_2</code> */}
           </span>
         </div>
         <div className="kpi-card kpi-card--amber">
@@ -82,7 +80,7 @@ export default function InterestedPageModule() {
             {loading && !data ? "—" : (data?.notInterestedCount ?? 0).toLocaleString()}
           </span>
           <span className="kpi-sub">
-            <code>not_interested_loading_zig_zag_2</code>
+            {/* <code>not_interested_loading_zig_zag_2</code> */}
           </span>
         </div>
         <div className="kpi-card kpi-card--rose">
@@ -91,7 +89,7 @@ export default function InterestedPageModule() {
             {loading && !data ? "—" : (data?.stoppedCount ?? 0).toLocaleString()}
           </span>
           <span className="kpi-sub">
-            <code>stop_loading_zig_zag_2</code>
+            {/* <code>stop_loading_zig_zag_2</code> */}
           </span>
         </div>
       </div>
@@ -187,10 +185,6 @@ export default function InterestedPageModule() {
                 {(data?.interestedRecords.length ?? 0).toLocaleString()} rows
               </span>
             </div>
-            <p className="table-subtitle">
-              Detailed list of kilns with <code>interested_loading_zig_zag_2</code> and their{" "}
-              <code>zigzag_2_interested</code> target date.
-            </p>
           </div>
         </div>
         <div
@@ -204,7 +198,7 @@ export default function InterestedPageModule() {
               <tr>
                 <th scope="col">Kiln ID</th>
                 <th scope="col">Kiln Label</th>
-                <th scope="col">Intended Date (zigzag_2_interested)</th>
+                <th scope="col">Intended Date</th>
                 <th scope="col">Visit Date</th>
                 <th scope="col">District</th>
                 <th scope="col">Upazila</th>
@@ -252,9 +246,6 @@ export default function InterestedPageModule() {
                 {(data?.stoppedRecords.length ?? 0).toLocaleString()} rows
               </span>
             </div>
-            <p className="table-subtitle">
-              Detailed stop reasons captured in <code>zigzag_2_stop_reason</code>.
-            </p>
           </div>
         </div>
         <div
@@ -268,7 +259,7 @@ export default function InterestedPageModule() {
               <tr>
                 <th scope="col">Kiln ID</th>
                 <th scope="col">Kiln Label</th>
-                <th scope="col">Stop Reason (zigzag_2_stop_reason)</th>
+                <th scope="col">Stop Reason</th>
                 <th scope="col">Date</th>
                 <th scope="col">District</th>
                 <th scope="col">Upazila</th>

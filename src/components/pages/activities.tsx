@@ -104,28 +104,28 @@ export default function ActivitiesPageModule() {
           <span className="kpi-value">
             {loading && !data ? "—" : (data?.totalKilns ?? 0).toLocaleString()}
           </span>
-          <span className="kpi-sub">Unique current_kiln_id</span>
+          {/* <span className="kpi-sub">Unique current_kiln_id</span> */}
         </div>
         <div className="kpi-card kpi-card--teal">
           <span className="kpi-label">Multi-Day Kilns</span>
           <span className="kpi-value">
             {loading && !data ? "—" : (data?.multiDayKilns ?? 0).toLocaleString()}
           </span>
-          <span className="kpi-sub">Kilns with Day 2+ follow-ups</span>
+          {/* <span className="kpi-sub">Kilns with Day 2+ follow-ups</span> */}
         </div>
         <div className="kpi-card kpi-card--emerald">
           <span className="kpi-label">Longest Sequence</span>
           <span className="kpi-value">
             {loading && !data ? "—" : `Day ${data?.maxDaysTracked ?? 0}`}
           </span>
-          <span className="kpi-sub">Maximum days recorded on one kiln</span>
+          {/* <span className="kpi-sub">Maximum days recorded on one kiln</span> */}
         </div>
         <div className="kpi-card kpi-card--amber">
           <span className="kpi-label">Table 2 Records</span>
           <span className="kpi-value">
             {loading && !data ? "—" : (data?.totalRepeatRecords ?? 0).toLocaleString()}
           </span>
-          <span className="kpi-sub">Matching active filters</span>
+          {/* <span className="kpi-sub">Matching active filters</span> */}
         </div>
       </div>
 

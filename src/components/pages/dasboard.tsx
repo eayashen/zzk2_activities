@@ -28,6 +28,22 @@ const PIE_COLORS = [
   "#64748b",
 ];
 
+const ACTIVITY_BAR_COLOR_MAP: Record<string, string> = {
+  loading_zig_zag_2: "#059669",
+  cont_loading_zig_zag_2: "#0f766e",
+  interested_loading_zig_zag_2: "#2563eb",
+  not_interested_loading_zig_zag_2: "#d97706",
+  stop_loading_zig_zag_2: "#e11d48",
+  train_workers: "#7c3aed",
+  meeting_training: "#0284c7",
+  singleman_firing: "#ea580c",
+  other: "#64748b",
+};
+
+function getActivityBarColor(key: string, index: number): string {
+  return ACTIVITY_BAR_COLOR_MAP[key] || PIE_COLORS[index % PIE_COLORS.length];
+}
+
 export default function DasboardPageModule() {
   const { district, upazila, timeframe, refreshToken, buildQueryString } = useFilters();
   const [data, setData] = useState<DashboardAnalytics | null>(null);
@@ -87,28 +103,28 @@ export default function DasboardPageModule() {
           <span className="kpi-value">
             {loading && !data ? "—" : (data?.totalSubmissions ?? 0).toLocaleString()}
           </span>
-          <span className="kpi-sub">Matching current filters</span>
+          {/* <span className="kpi-sub">Matching current filters</span> */}
         </div>
         <div className="kpi-card kpi-card--teal">
           <span className="kpi-label">Kiln Activity Rows (Table 2)</span>
           <span className="kpi-value">
             {loading && !data ? "—" : (data?.totalRepeatRecords ?? 0).toLocaleString()}
           </span>
-          <span className="kpi-sub">Repeat activity entries</span>
+          {/* <span className="kpi-sub">Repeat activity entries</span> */}
         </div>
         <div className="kpi-card kpi-card--emerald">
           <span className="kpi-label">Unique Kilns Tracked</span>
           <span className="kpi-value">
             {loading && !data ? "—" : (data?.uniqueKilns ?? 0).toLocaleString()}
           </span>
-          <span className="kpi-sub">Distinct current_kiln_id</span>
+          {/* <span className="kpi-sub">Distinct current_kiln_id</span> */}
         </div>
         <div className="kpi-card kpi-card--amber">
           <span className="kpi-label">Active Districts</span>
           <span className="kpi-value">
             {loading && !data ? "—" : (data?.activeDistricts ?? 0).toLocaleString()}
           </span>
-          <span className="kpi-sub">Districts with activity</span>
+          {/* <span className="kpi-sub">Districts with activity</span> */}
         </div>
       </div>
 
@@ -119,7 +135,7 @@ export default function DasboardPageModule() {
             <div>
               <h2 id="pie-daily-activities">Daily Activities Distribution</h2>
               <p>
-                Variable <code>daily_activities</code> from Table 1 (main submissions)
+                Variable <code>daily_activities</code> from Table 1
               </p>
             </div>
             <span className="count-pill">{pieTotal.toLocaleString()} selections</span>
@@ -201,7 +217,7 @@ export default function DasboardPageModule() {
             <div>
               <h2 id="bar-activities-done">Activities Done Breakdown</h2>
               <p>
-                Variable <code>activities_done</code> from Table 2 (repeat records)
+                Variable <code>activities_done</code> from Table 2
               </p>
             </div>
             <span className="count-pill">
@@ -240,7 +256,13 @@ export default function DasboardPageModule() {
                       fontSize: "0.84rem",
                     }}
                   />
-                  <Bar dataKey="count" fill="#0f766e" radius={[0, 6, 6, 0]} maxBarSize={28}>
+                  <Bar dataKey="count" radius={[0, 6, 6, 0]} maxBarSize={28}>
+                    {data.activitiesDoneBar.map((entry, index) => (
+                      <Cell
+                        key={entry.key}
+                        fill={getActivityBarColor(entry.key, index)}
+                      />
+                    ))}
                     <LabelList
                       dataKey="count"
                       position="right"

@@ -62,10 +62,9 @@ export default function AddptedPageModule() {
     <>
       <div className="page-header">
         <div>
-          <h1>Adopted (Zig-Zag 2)</h1>
+          <h1>Adopted (Zig-Zag 2.0)</h1>
           <p>
-            Adoption summary, district-wise distribution, and visitor ranking for{" "}
-            <code>activities_done = &apos;loading_zig_zag_2&apos;</code> from Table 2.
+            Adoption summary, district-wise distribution, and visitor ranking from Table 2.
           </p>
         </div>
       </div>
@@ -83,7 +82,7 @@ export default function AddptedPageModule() {
             {loading && !data ? "—" : (data?.totalAdopted ?? 0).toLocaleString()}
           </span>
           <span className="kpi-sub">
-            Records with <code>loading_zig_zag_2</code>
+            {/* Records with <code>loading_zig_zag_2</code> */}
           </span>
         </div>
         <div className="kpi-card kpi-card--teal">
@@ -91,14 +90,14 @@ export default function AddptedPageModule() {
           <span className="kpi-value">
             {loading && !data ? "—" : (data?.uniqueAdoptedKilns ?? 0).toLocaleString()}
           </span>
-          <span className="kpi-sub">Distinct kilns adopting Zig-Zag 2</span>
+          {/* <span className="kpi-sub">Distinct kilns adopting Zig-Zag 2</span> */}
         </div>
         <div className="kpi-card kpi-card--blue">
           <span className="kpi-label">Districts with Adoption</span>
           <span className="kpi-value">
             {loading && !data ? "—" : (data?.byDistrict.length ?? 0).toLocaleString()}
           </span>
-          <span className="kpi-sub">Matching current filters</span>
+          {/* <span className="kpi-sub">Matching current filters</span> */}
         </div>
         <div className="kpi-card kpi-card--amber">
           <span className="kpi-label">Ranked Visitors</span>
@@ -106,7 +105,7 @@ export default function AddptedPageModule() {
             {loading && !data ? "—" : leaderboard.length.toLocaleString()}
           </span>
           <span className="kpi-sub">
-            From <code>visitor_repeat</code>
+            {/* From <code>visitor_repeat</code> */}
           </span>
         </div>
       </div>

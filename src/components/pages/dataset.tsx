@@ -12,7 +12,7 @@ export default function DatasetPageModule() {
         <div>
           <h1>Dataset &amp; Excel Verification</h1>
           <p>
-            Inspect synchronized MongoDB rows across Table 1 and Table 2 and download each table
+            Table 1 and Table 2 and download each table
             separately as an <code>.xlsx</code> file.
           </p>
         </div>
