@@ -37,7 +37,7 @@ export function getConfig(): AppConfig {
     mongodbUri: (process.env.MONGODB_URI || "mongodb://localhost:27017").trim(),
     mongodbDb: (process.env.MONGODB_DB || "odk_activities").trim(),
     mongodbCollection: (process.env.MONGODB_COLLECTION || "daily_activity_2026_2027").trim(),
-    odkFormId: (process.env.ODK_FORM_ID || "daily_activity_2026_2027").trim(),
+    odkFormId: (process.env.ODK_FORM_ID || "daily_activities_2026_2027").trim(),
     table1Title: (process.env.TABLE1_TITLE || "Table 1: Daily Activity Submissions").trim(),
     table2Title: (process.env.TABLE2_TITLE || "Table 2: Repeat Activity Records").trim(),
     table2Mode,
