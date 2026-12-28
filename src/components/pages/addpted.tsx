@@ -5,6 +5,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  LabelList,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -133,7 +134,7 @@ export default function AddptedPageModule() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={data.byDistrict}
-                  margin={{ top: 12, right: 20, left: 4, bottom: 20 }}
+                  margin={{ top: 26, right: 20, left: 4, bottom: 20 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                   <XAxis
@@ -151,7 +152,16 @@ export default function AddptedPageModule() {
                       fontSize: "0.84rem",
                     }}
                   />
-                  <Bar dataKey="count" fill="#059669" radius={[6, 6, 0, 0]} maxBarSize={56} />
+                  <Bar dataKey="count" fill="#059669" radius={[6, 6, 0, 0]} maxBarSize={56}>
+                    <LabelList
+                      dataKey="count"
+                      position="top"
+                      offset={6}
+                      fill="#0f172a"
+                      fontSize={12}
+                      fontWeight={600}
+                    />
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
