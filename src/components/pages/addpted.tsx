@@ -198,7 +198,7 @@ export default function AddptedPageModule() {
                     <div>
                       <div className="leaderboard-name">{item.label}</div>
                       <div className="leaderboard-meta">
-                        <code>{item.visitor}</code> &middot; {item.uniqueKilns}{" "}
+                        {item.uniqueKilns}{" "}
                         {item.uniqueKilns === 1 ? "kiln" : "kilns"}
                       </div>
                     </div>
