@@ -172,11 +172,7 @@ export default function DasboardPageModule() {
                       ))}
                     </Pie>
                     <Tooltip
-                      formatter={(value) => {
-                        const n = Number(value || 0);
-                        const pct = pieTotal > 0 ? ((n / pieTotal) * 100).toFixed(1) : "0.0";
-                        return [`${n.toLocaleString()} (${pct}%)`, "Count"];
-                      }}
+                      formatter={(value) => [Number(value || 0).toLocaleString(), "Count"]}
                       contentStyle={{
                         backgroundColor: "#ffffff",
                         borderColor: "#cbd5e1",
@@ -189,23 +185,18 @@ export default function DasboardPageModule() {
               </div>
 
               <div className="legend-list">
-                {data.dailyActivitiesPie.map((item, idx) => {
-                  const pct = pieTotal > 0 ? Math.round((item.count / pieTotal) * 100) : 0;
-                  return (
-                    <div key={item.key} className="legend-item" title={item.key}>
-                      <span className="legend-left">
-                        <span
-                          className="legend-swatch"
-                          style={{ backgroundColor: PIE_COLORS[idx % PIE_COLORS.length] }}
-                        />
-                        <span className="legend-name">{item.label}</span>
-                      </span>
-                      <span className="legend-count">
-                        {item.count.toLocaleString()} ({pct}%)
-                      </span>
-                    </div>
-                  );
-                })}
+                {data.dailyActivitiesPie.map((item, idx) => (
+                  <div key={item.key} className="legend-item" title={item.key}>
+                    <span className="legend-left">
+                      <span
+                        className="legend-swatch"
+                        style={{ backgroundColor: PIE_COLORS[idx % PIE_COLORS.length] }}
+                      />
+                      <span className="legend-name">{item.label}</span>
+                    </span>
+                    <span className="legend-count">{item.count.toLocaleString()}</span>
+                  </div>
+                ))}
               </div>
             </>
           )}

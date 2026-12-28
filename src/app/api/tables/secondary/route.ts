@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSecondaryTable } from "@/lib/data-service";
-import { normalizeTimeframe } from "@/lib/filters";
+import { normalizeTimeframe, parseMultiParam } from "@/lib/filters";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -16,6 +16,8 @@ export async function GET(request: NextRequest) {
       district: searchParams.get("district") || "",
       upazila: searchParams.get("upazila") || "",
       timeframe: normalizeTimeframe(searchParams.get("timeframe")),
+      activities: parseMultiParam(searchParams, "activities"),
+      visitors: parseMultiParam(searchParams, "visitors"),
     };
 
     const result = await getSecondaryTable({ page, pageSize, search, repeatGroup, filters });

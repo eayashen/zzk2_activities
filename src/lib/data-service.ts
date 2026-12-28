@@ -1,12 +1,15 @@
 import type { Document } from "mongodb";
 import { getConfig } from "./config";
 import {
+  extractActivitiesDone,
   extractDistrict,
   extractUpazila,
+  extractVisitors,
   FilterOptionsPayload,
   FilterParams,
   getLocalTodayIso,
-  matchesFilters,
+  matchesRepeatFilters,
+  matchesSubmissionFilters,
 } from "./filters";
 import { getSharedCollection } from "./mongodb";
 
@@ -266,6 +269,8 @@ export async function getFilterOptions(): Promise<FilterOptionsPayload> {
             "flat_data.kiln_upazila_repeat": 1,
             "flat_data.district": 1,
             "flat_data.upazila": 1,
+            "flat_data.activities_done": 1,
+            "flat_data.visitor_repeat": 1,
           },
         }
       )
@@ -274,11 +279,15 @@ export async function getFilterOptions(): Promise<FilterOptionsPayload> {
     const districtSet = new Set<string>();
     const allUpazilaSet = new Set<string>();
     const mapSets = new Map<string, Set<string>>();
+    const activitySet = new Set<string>();
+    const visitorSet = new Set<string>();
 
     for (const doc of docs) {
+      const record = doc as Record<string, unknown>;
       const isRepeat = doc._record_type === "repeat";
-      const district = extractDistrict(doc as Record<string, unknown>, isRepeat);
-      const upazila = extractUpazila(doc as Record<string, unknown>, isRepeat);
+      const district = extractDistrict(record, isRepeat);
+      const upazila = extractUpazila(record, isRepeat);
+
       if (district) {
         districtSet.add(district);
         if (!mapSets.has(district)) mapSets.set(district, new Set<string>());
@@ -289,6 +298,15 @@ export async function getFilterOptions(): Promise<FilterOptionsPayload> {
           mapSets.get(district)!.add(upazila);
         }
       }
+
+      if (isRepeat) {
+        for (const act of extractActivitiesDone(record)) {
+          activitySet.add(act);
+        }
+        for (const vis of extractVisitors(record, true)) {
+          visitorSet.add(vis);
+        }
+      }
     }
 
     const districts = Array.from(districtSet).sort((a, b) => a.localeCompare(b));
@@ -297,10 +315,18 @@ export async function getFilterOptions(): Promise<FilterOptionsPayload> {
     for (const d of districts) {
       upazilasByDistrict[d] = Array.from(mapSets.get(d) || []).sort((a, b) => a.localeCompare(b));
     }
+    const activities = Array.from(activitySet).sort((a, b) => a.localeCompare(b));
+    const visitors = Array.from(visitorSet).sort((a, b) => a.localeCompare(b));
 
-    return { districts, allUpazilas, upazilasByDistrict };
+    return { districts, allUpazilas, upazilasByDistrict, activities, visitors };
   } catch {
-    return { districts: [], allUpazilas: [], upazilasByDistrict: {} };
+    return {
+      districts: [],
+      allUpazilas: [],
+      upazilasByDistrict: {},
+      activities: [],
+      visitors: [],
+    };
   }
 }
 
@@ -384,10 +410,38 @@ export async function getMainTable(options: {
   );
   let effPage = Math.max(options.page || 1, 1);
 
-  const docs = await col.find(MAIN_QUERY).sort({ submitted_at: -1, _id: -1 }).toArray();
+  const hasRepeatScopedFilters = Boolean(
+    options.filters &&
+      ((options.filters.activities && options.filters.activities.length > 0) ||
+        (options.filters.visitors && options.filters.visitors.length > 0))
+  );
+
   const todayIso = getLocalTodayIso();
+  const [docs, rawRepeats] = await Promise.all([
+    col.find(MAIN_QUERY).sort({ submitted_at: -1, _id: -1 }).toArray(),
+    hasRepeatScopedFilters ? col.find(REPEAT_QUERY).toArray() : Promise.resolve([]),
+  ]);
+
+  let matchingParentIds: Set<string> | undefined;
+  if (hasRepeatScopedFilters && options.filters) {
+    matchingParentIds = new Set<string>();
+    for (const rep of rawRepeats) {
+      if (matchesRepeatFilters(rep as Record<string, unknown>, options.filters, todayIso)) {
+        const parentId = String(rep.parent_submission_id ?? rep.submission_id ?? "").trim();
+        if (parentId) matchingParentIds.add(parentId);
+      }
+    }
+  }
+
   const filteredDocs = options.filters
-    ? docs.filter((d) => matchesFilters(d as Record<string, unknown>, false, options.filters!, todayIso))
+    ? docs.filter((d) =>
+        matchesSubmissionFilters(
+          d as Record<string, unknown>,
+          options.filters!,
+          matchingParentIds,
+          todayIso
+        )
+      )
     : docs;
 
   const allRows = docs.map(docToMainRow);
@@ -491,7 +545,9 @@ export async function getSecondaryTable(options: {
     }
     const docs = await col.find(query).sort({ submitted_at: -1, _id: -1 }).toArray();
     const filteredDocs = options.filters
-      ? docs.filter((d) => matchesFilters(d as Record<string, unknown>, true, options.filters!, todayIso))
+      ? docs.filter((d) =>
+          matchesRepeatFilters(d as Record<string, unknown>, options.filters!, todayIso)
+        )
       : docs;
     allRows = docs.map(docToRepeatRow);
     filterMatchedRows = filteredDocs.map(docToRepeatRow);
@@ -506,7 +562,14 @@ export async function getSecondaryTable(options: {
   } else {
     const docs = await col.find(MAIN_QUERY).sort({ submitted_at: -1, _id: -1 }).toArray();
     const filteredDocs = options.filters
-      ? docs.filter((d) => matchesFilters(d as Record<string, unknown>, false, options.filters!, todayIso))
+      ? docs.filter((d) =>
+          matchesSubmissionFilters(
+            d as Record<string, unknown>,
+            options.filters!,
+            undefined,
+            todayIso
+          )
+        )
       : docs;
     allRows = docs.map((doc) => docToSecondaryRow(doc, cfg.table2Columns));
     filterMatchedRows = filteredDocs.map((doc) => docToSecondaryRow(doc, cfg.table2Columns));

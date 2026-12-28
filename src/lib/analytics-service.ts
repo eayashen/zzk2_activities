@@ -7,7 +7,8 @@ import {
   FilterParams,
   formatLabel,
   getLocalTodayIso,
-  matchesFilters,
+  matchesRepeatFilters,
+  matchesSubmissionFilters,
   splitOdkTokens,
   toIsoDateOnly,
 } from "./filters";
@@ -128,11 +129,18 @@ async function fetchFilteredDocs(filters: FilterParams): Promise<{
     col.find(REPEAT_QUERY).toArray(),
   ]);
 
-  const submissions = rawSubs.filter((d) =>
-    matchesFilters(d as Record<string, unknown>, false, filters, todayIso)
-  );
   const repeats = rawReps.filter((d) =>
-    matchesFilters(d as Record<string, unknown>, true, filters, todayIso)
+    matchesRepeatFilters(d as Record<string, unknown>, filters, todayIso)
+  );
+
+  const matchingParentIds = new Set<string>();
+  for (const rep of repeats) {
+    const parentId = String(rep.parent_submission_id ?? rep.submission_id ?? "").trim();
+    if (parentId) matchingParentIds.add(parentId);
+  }
+
+  const submissions = rawSubs.filter((d) =>
+    matchesSubmissionFilters(d as Record<string, unknown>, filters, matchingParentIds, todayIso)
   );
   return { submissions, repeats };
 }
@@ -332,7 +340,12 @@ export async function getAdoptedAnalytics(filters: FilterParams): Promise<Adopte
     districtCounts.set(district, (districtCounts.get(district) || 0) + 1);
 
     const visitors = splitOdkTokens(flat.visitor_repeat);
-    const effectiveVisitors = visitors.length > 0 ? visitors : ["unassigned"];
+    const selectedVisitorSet = new Set(
+      (filters.visitors || []).map((v) => v.trim().toLowerCase()).filter(Boolean)
+    );
+    const effectiveVisitors = (visitors.length > 0 ? visitors : ["unassigned"]).filter((v) =>
+      selectedVisitorSet.size > 0 ? selectedVisitorSet.has(v.toLowerCase()) : true
+    );
     for (const visitor of effectiveVisitors) {
       let entry = visitorCounts.get(visitor);
       if (!entry) {

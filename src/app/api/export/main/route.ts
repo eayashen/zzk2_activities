@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getConfig } from "@/lib/config";
 import { getMainTable } from "@/lib/data-service";
 import { buildExcelBuffer } from "@/lib/excel-service";
-import { normalizeTimeframe } from "@/lib/filters";
+import { normalizeTimeframe, parseMultiParam } from "@/lib/filters";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -24,6 +24,8 @@ export async function GET(request: NextRequest) {
       district: searchParams.get("district") || "",
       upazila: searchParams.get("upazila") || "",
       timeframe: normalizeTimeframe(searchParams.get("timeframe")),
+      activities: parseMultiParam(searchParams, "activities"),
+      visitors: parseMultiParam(searchParams, "visitors"),
     };
     const cfg = getConfig();
 

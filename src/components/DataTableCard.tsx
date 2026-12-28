@@ -15,6 +15,8 @@ interface DataTableCardProps {
   district: string;
   upazila: string;
   timeframe: Timeframe;
+  activities: string[];
+  visitors: string[];
   refreshToken: number;
 }
 
@@ -55,6 +57,8 @@ export default function DataTableCard({
   district,
   upazila,
   timeframe,
+  activities,
+  visitors,
   refreshToken,
 }: DataTableCardProps) {
   const headingId = useId();
@@ -78,10 +82,13 @@ export default function DataTableCard({
     return () => clearTimeout(timer);
   }, [searchInput]);
 
+  const activitiesKey = activities.join(",");
+  const visitorsKey = visitors.join(",");
+
   // Reset pagination when global filters change
   useEffect(() => {
     setPage(1);
-  }, [district, upazila, timeframe]);
+  }, [activitiesKey, district, timeframe, upazila, visitorsKey]);
 
   const loadTable = useCallback(async () => {
     setLoading(true);
@@ -95,6 +102,8 @@ export default function DataTableCard({
     if (district) params.set("district", district);
     if (upazila) params.set("upazila", upazila);
     if (timeframe && timeframe !== "overall") params.set("timeframe", timeframe);
+    if (activitiesKey) params.set("activities", activitiesKey);
+    if (visitorsKey) params.set("visitors", visitorsKey);
 
     try {
       const response = await fetch(`${apiUrl}?${params.toString()}`, { cache: "no-store" });
@@ -108,7 +117,18 @@ export default function DataTableCard({
     } finally {
       setLoading(false);
     }
-  }, [apiUrl, debouncedSearch, district, page, pageSize, repeatGroup, timeframe, upazila]);
+  }, [
+    activitiesKey,
+    apiUrl,
+    debouncedSearch,
+    district,
+    page,
+    pageSize,
+    repeatGroup,
+    timeframe,
+    upazila,
+    visitorsKey,
+  ]);
 
   useEffect(() => {
     void loadTable();
@@ -121,9 +141,20 @@ export default function DataTableCard({
     if (district) params.set("district", district);
     if (upazila) params.set("upazila", upazila);
     if (timeframe && timeframe !== "overall") params.set("timeframe", timeframe);
+    if (activitiesKey) params.set("activities", activitiesKey);
+    if (visitorsKey) params.set("visitors", visitorsKey);
     const qs = params.toString();
     return qs ? `${exportUrl}?${qs}` : exportUrl;
-  }, [debouncedSearch, district, exportUrl, repeatGroup, timeframe, upazila]);
+  }, [
+    activitiesKey,
+    debouncedSearch,
+    district,
+    exportUrl,
+    repeatGroup,
+    timeframe,
+    upazila,
+    visitorsKey,
+  ]);
 
   const columns = data?.columns ?? [];
   const rows = data?.rows ?? [];

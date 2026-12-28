@@ -16,9 +16,9 @@ A clean, light-themed **Next.js 15 (App Router) + React 19 + TypeScript** web ap
    - Table 1 (Main Daily Activity Submissions) and Table 2 (Repeat Activity Records) with pagination, scrolling, search, and dedicated **Download Excel (.xlsx)** buttons on each table.
 
 ## Shared Filter Bar (All 5 Pages)
-- **Row 1:** Dynamic `District` and `Upazila` dropdowns (Upazila automatically scopes to the selected District).
+- **Row 1:** Dynamic `District` and `Upazila` dropdowns (Upazila automatically scopes to the selected District), plus multi-select `Activities` (from Table 2 `activities_done`) and `Visitor` (from Table 2 `visitor_repeat`) checkbox dropdowns with removable active chips and a `Reset Filters` button.
 - **Row 2:** Timeframe tabs: `Overall` | `Month` | `Week` | `Today`.
-- Filters persist across page navigation via URL query parameters and apply to all charts, counters, rankings, tables, and `.xlsx` exports.
+- Filters persist across page navigation via URL query parameters and apply consistently to all charts, counters, rankings, kiln timelines, tables, and `.xlsx` exports.
 
 ## Setup & Run Instructions
 

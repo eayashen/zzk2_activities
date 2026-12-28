@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { formatLabel, type Timeframe } from "@/lib/filters";
 import { useFilters } from "./FilterContext";
+import MultiSelectFilter from "./MultiSelectFilter";
 
 const NAV_ITEMS = [
   { href: "/dasboard", label: "Dashboard", aliases: ["/", "/dasboard", "/dashboard"] },
@@ -49,9 +50,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
     district,
     upazila,
     timeframe,
+    activities,
+    visitors,
     setDistrict,
     setUpazila,
     setTimeframe,
+    setActivities,
+    setVisitors,
     resetFilters,
     options,
     summary,
@@ -97,7 +102,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
       header.classList.add("is-measuring", "is-wide");
       menu.removeAttribute("popover");
 
-      // Compare total natural inline width against available container width
       const fitsInline = inner.scrollWidth <= inner.clientWidth + 1;
 
       if (fitsInline) {
@@ -144,7 +148,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Close mobile menu on route change
   useEffect(() => {
     closeMenu();
   }, [closeMenu, pathname]);
@@ -165,7 +168,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
     ? options.upazilasByDistrict[district] || []
     : options.allUpazilas;
 
-  const hasActiveFilters = Boolean(district || upazila || timeframe !== "overall");
+  const hasActiveFilters = Boolean(
+    district ||
+      upazila ||
+      timeframe !== "overall" ||
+      activities.length > 0 ||
+      visitors.length > 0
+  );
   const filterQs = buildQueryString();
   const activeTimeframeMeta = TIMEFRAMES.find((t) => t.id === timeframe) || TIMEFRAMES[0];
   const activeNavItem = NAV_ITEMS.find((item) => item.aliases.includes(pathname)) || NAV_ITEMS[0];
@@ -266,7 +275,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <div className="layout">
         {/* Shared Filter Bar on ALL 5 Pages */}
         <section className="filter-panel" aria-label="Global Filters">
-          {/* Row 1: District & Upazila */}
+          {/* Row 1: District, Upazila, Activities (multi-select), Visitor (multi-select) */}
           <div className="filter-row filter-row--selects">
             <div className="filter-field">
               <label htmlFor="global-district-filter">District</label>
@@ -306,16 +315,58 @@ export default function AppShell({ children }: { children: ReactNode }) {
               </select>
             </div>
 
+            <MultiSelectFilter
+              label="Activities"
+              allLabel="All Activities"
+              options={options.activities}
+              selected={activities}
+              onChange={setActivities}
+            />
+
+            <MultiSelectFilter
+              label="Visitor"
+              allLabel="All Visitors"
+              options={options.visitors}
+              selected={visitors}
+              onChange={setVisitors}
+            />
+
             {hasActiveFilters && (
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={resetFilters}
-              >
+              <button type="button" className="btn btn-ghost" onClick={resetFilters}>
                 Reset Filters
               </button>
             )}
           </div>
+
+          {/* Active Multi-Select Chips (quick individual removal) */}
+          {(activities.length > 0 || visitors.length > 0) && (
+            <div className="active-chips-row" aria-label="Selected multi-select filters">
+              {activities.map((act) => (
+                <button
+                  key={`act-${act}`}
+                  type="button"
+                  className="filter-chip filter-chip--activity"
+                  onClick={() => setActivities(activities.filter((item) => item !== act))}
+                  title={`Remove activity filter: ${act}`}
+                >
+                  <span>Activity: {formatLabel(act)}</span>
+                  <span aria-hidden="true">&times;</span>
+                </button>
+              ))}
+              {visitors.map((vis) => (
+                <button
+                  key={`vis-${vis}`}
+                  type="button"
+                  className="filter-chip filter-chip--visitor"
+                  onClick={() => setVisitors(visitors.filter((item) => item !== vis))}
+                  title={`Remove visitor filter: ${vis}`}
+                >
+                  <span>Visitor: {formatLabel(vis)}</span>
+                  <span aria-hidden="true">&times;</span>
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Row 2: Overall | Month | Week | Today */}
           <div className="filter-row filter-row--timeframe">
@@ -348,6 +399,22 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 <>
                   <span aria-hidden="true">&middot;</span>
                   <span>Upazila: {formatLabel(upazila)}</span>
+                </>
+              )}
+              {activities.length > 0 && (
+                <>
+                  <span aria-hidden="true">&middot;</span>
+                  <span>
+                    Activities: {activities.length === 1 ? formatLabel(activities[0]) : `${activities.length} selected`}
+                  </span>
+                </>
+              )}
+              {visitors.length > 0 && (
+                <>
+                  <span aria-hidden="true">&middot;</span>
+                  <span>
+                    Visitors: {visitors.length === 1 ? formatLabel(visitors[0]) : `${visitors.length} selected`}
+                  </span>
                 </>
               )}
             </div>

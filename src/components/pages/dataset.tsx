@@ -4,7 +4,8 @@ import DataTableCard from "@/components/DataTableCard";
 import { useFilters } from "@/components/FilterContext";
 
 export default function DatasetPageModule() {
-  const { district, upazila, timeframe, summary, refreshToken } = useFilters();
+  const { district, upazila, timeframe, activities, visitors, summary, refreshToken } =
+    useFilters();
 
   return (
     <>
@@ -12,8 +13,9 @@ export default function DatasetPageModule() {
         <div>
           <h1>Dataset &amp; Excel Verification</h1>
           <p>
-            Table 1 and Table 2 and download each table
-            separately as an <code>.xlsx</code> file.
+            Inspect synchronized MongoDB rows across Table 1 and Table 2 and download each table
+            separately as an <code>.xlsx</code> file. Both tables and exports respect the active top
+            filters.
           </p>
         </div>
       </div>
@@ -28,6 +30,8 @@ export default function DatasetPageModule() {
         district={district}
         upazila={upazila}
         timeframe={timeframe}
+        activities={activities}
+        visitors={visitors}
         refreshToken={refreshToken}
       />
 
@@ -42,6 +46,8 @@ export default function DatasetPageModule() {
         district={district}
         upazila={upazila}
         timeframe={timeframe}
+        activities={activities}
+        visitors={visitors}
         refreshToken={refreshToken}
       />
     </>
