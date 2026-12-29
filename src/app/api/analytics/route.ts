@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getActivitiesAnalytics,
   getAdoptedAnalytics,
+  getCalendarAnalytics,
   getDashboardAnalytics,
   getInterestedAnalytics,
 } from "@/lib/analytics-service";
@@ -33,6 +34,9 @@ export async function GET(request: NextRequest) {
     }
     if (view === "interested") {
       return NextResponse.json(await getInterestedAnalytics(filters));
+    }
+    if (view === "calender" || view === "calendar") {
+      return NextResponse.json(await getCalendarAnalytics(filters));
     }
 
     return NextResponse.json({ error: `Unknown analytics view: ${view}` }, { status: 400 });

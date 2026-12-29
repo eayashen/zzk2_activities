@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { href: "/activities", label: "Activities", aliases: ["/activities"] },
   { href: "/addpted", label: "Adopted", aliases: ["/addpted", "/adopted"] },
   { href: "/interested", label: "Interested", aliases: ["/interested"] },
+  { href: "/calender", label: "Calender", aliases: ["/calender", "/calendar"] },
   { href: "/dataset", label: "Dataset", aliases: ["/dataset"] },
 ];
 

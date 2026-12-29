@@ -2,7 +2,7 @@
 
 A clean, light-themed **Next.js 15 (App Router) + React 19 + TypeScript** web application connected to the same MongoDB database and collection as `odk_data_sync`. It features 5 dedicated page/component modules, a shared global filter bar across every page, interactive visualizations, and the two verification tables with per-table `.xlsx` Excel downloads.
 
-## 5 Page / Component Modules
+## 6 Page / Component Modules
 1. **Dashboard** (`src/components/pages/dasboard.tsx` · `/dasboard` & `/`):
    - Pie chart of `daily_activities` from Table 1 (main submissions)
    - Bar chart of `activities_done` from Table 2 (repeat records)
@@ -12,7 +12,9 @@ A clean, light-themed **Next.js 15 (App Router) + React 19 + TypeScript** web ap
    - Overall adopted summary counter (`loading_zig_zag_2`), district-wise bar chart, and `visitor_repeat` ranking leaderboard (Top 5 by default with a **See More** toggle).
 4. **Interested** (`src/components/pages/interested.tsx` · `/interested`):
    - Counts for `interested_loading_zig_zag_2`, `not_interested_loading_zig_zag_2`, and `stop_loading_zig_zag_2`; target-date chart from `zigzag_2_interested`; and stop-reason breakdown from `zigzag_2_stop_reason`.
-5. **Dataset** (`src/components/pages/dataset.tsx` · `/dataset`):
+5. **Calender** (`src/components/pages/Calender.tsx` · `/calender`):
+   - Monthly calendar view of Table 2 interested kilns (`interested_loading_zig_zag_2`) mapped onto `zigzag_2_interested` dates (with fallback date support), showing kiln counts per date, clickable day details (`vata` / `current_kiln_id`, location, visitors), and month navigation.
+6. **Dataset** (`src/components/pages/dataset.tsx` · `/dataset`):
    - Table 1 (Main Daily Activity Submissions) and Table 2 (Repeat Activity Records) with pagination, scrolling, search, and dedicated **Download Excel (.xlsx)** buttons on each table.
 
 ## Shared Filter Bar (All 5 Pages)

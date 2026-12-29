@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -14,11 +14,31 @@ import type { InterestedAnalytics } from "@/lib/analytics-service";
 import { formatLabel } from "@/lib/filters";
 import { useFilters } from "@/components/FilterContext";
 
+const DEFAULT_PAGE_SIZE = 25;
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
+
 export default function InterestedPageModule() {
-  const { district, upazila, timeframe, refreshToken, buildQueryString } = useFilters();
+  const { district, upazila, timeframe, activities, visitors, refreshToken, buildQueryString } =
+    useFilters();
   const [data, setData] = useState<InterestedAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [interestedPage, setInterestedPage] = useState(1);
+  const [interestedPageSize, setInterestedPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [stoppedPage, setStoppedPage] = useState(1);
+  const [stoppedPageSize, setStoppedPageSize] = useState(DEFAULT_PAGE_SIZE);
+
+  const interestedWrapperRef = useRef<HTMLDivElement | null>(null);
+  const stoppedWrapperRef = useRef<HTMLDivElement | null>(null);
+
+  const activitiesKey = activities.join(",");
+  const visitorsKey = visitors.join(",");
+
+  useEffect(() => {
+    setInterestedPage(1);
+    setStoppedPage(1);
+  }, [activitiesKey, district, timeframe, upazila, visitorsKey]);
 
   useEffect(() => {
     let active = true;
@@ -45,7 +65,45 @@ export default function InterestedPageModule() {
     return () => {
       active = false;
     };
-  }, [buildQueryString, district, refreshToken, timeframe, upazila]);
+  }, [activitiesKey, buildQueryString, district, refreshToken, timeframe, upazila, visitorsKey]);
+
+  const interestedRecords = data?.interestedRecords ?? [];
+  const interestedTotal = interestedRecords.length;
+  const interestedTotalPages = Math.max(1, Math.ceil(interestedTotal / interestedPageSize));
+  const safeInterestedPage = Math.min(interestedPage, interestedTotalPages);
+  const interestedStartIdx = (safeInterestedPage - 1) * interestedPageSize;
+  const interestedPageRows = interestedRecords.slice(
+    interestedStartIdx,
+    interestedStartIdx + interestedPageSize
+  );
+  const interestedStartRow = interestedTotal === 0 ? 0 : interestedStartIdx + 1;
+  const interestedEndRow = Math.min(safeInterestedPage * interestedPageSize, interestedTotal);
+
+  const stoppedRecords = data?.stoppedRecords ?? [];
+  const stoppedTotal = stoppedRecords.length;
+  const stoppedTotalPages = Math.max(1, Math.ceil(stoppedTotal / stoppedPageSize));
+  const safeStoppedPage = Math.min(stoppedPage, stoppedTotalPages);
+  const stoppedStartIdx = (safeStoppedPage - 1) * stoppedPageSize;
+  const stoppedPageRows = stoppedRecords.slice(
+    stoppedStartIdx,
+    stoppedStartIdx + stoppedPageSize
+  );
+  const stoppedStartRow = stoppedTotal === 0 ? 0 : stoppedStartIdx + 1;
+  const stoppedEndRow = Math.min(safeStoppedPage * stoppedPageSize, stoppedTotal);
+
+  const handleInterestedPageChange = (nextPage: number) => {
+    setInterestedPage(nextPage);
+    if (interestedWrapperRef.current) {
+      interestedWrapperRef.current.scrollTop = 0;
+    }
+  };
+
+  const handleStoppedPageChange = (nextPage: number) => {
+    setStoppedPage(nextPage);
+    if (stoppedWrapperRef.current) {
+      stoppedWrapperRef.current.scrollTop = 0;
+    }
+  };
 
   return (
     <>
@@ -182,12 +240,13 @@ export default function InterestedPageModule() {
             <div className="heading-row">
               <h2 id="interested-schedule-heading">Interested Kilns &amp; Target Dates</h2>
               <span className="count-pill">
-                {(data?.interestedRecords.length ?? 0).toLocaleString()} rows
+                {interestedTotal.toLocaleString()} {interestedTotal === 1 ? "row" : "rows"}
               </span>
             </div>
           </div>
         </div>
         <div
+          ref={interestedWrapperRef}
           className="table-wrapper"
           tabIndex={0}
           role="region"
@@ -206,15 +265,21 @@ export default function InterestedPageModule() {
               </tr>
             </thead>
             <tbody>
-              {!data || data.interestedRecords.length === 0 ? (
+              {loading && !data ? (
+                <tr>
+                  <td colSpan={7} className="empty-cell">
+                    Loading records…
+                  </td>
+                </tr>
+              ) : interestedPageRows.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="empty-cell">
                     No interested kiln records match the current filters.
                   </td>
                 </tr>
               ) : (
-                data.interestedRecords.map((rec, idx) => (
-                  <tr key={`${rec.kilnId}-${rec.recordDate}-${idx}`}>
+                interestedPageRows.map((rec, idx) => (
+                  <tr key={`${rec.kilnId}-${rec.recordDate}-${interestedStartIdx + idx}`}>
                     <th scope="row">{rec.kilnId}</th>
                     <td data-label="Kiln Label" title={rec.kilnLabel}>
                       {rec.kilnLabel}
@@ -234,6 +299,51 @@ export default function InterestedPageModule() {
             </tbody>
           </table>
         </div>
+        <div className="table-footer">
+          <div className="footer-info">
+            {interestedTotal === 0
+              ? "Showing 0 records"
+              : `Showing ${interestedStartRow.toLocaleString()}–${interestedEndRow.toLocaleString()} of ${interestedTotal.toLocaleString()} records`}
+          </div>
+          <div className="pagination-controls">
+            <label className="page-size-label">
+              Rows:
+              <select
+                aria-label="Interested Kilns rows per page"
+                value={interestedPageSize}
+                onChange={(e) => {
+                  setInterestedPageSize(Number(e.target.value) || DEFAULT_PAGE_SIZE);
+                  handleInterestedPageChange(1);
+                }}
+              >
+                {PAGE_SIZE_OPTIONS.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="btn btn-page"
+              disabled={safeInterestedPage <= 1 || loading}
+              onClick={() => handleInterestedPageChange(safeInterestedPage - 1)}
+            >
+              Previous
+            </button>
+            <span className="page-indicator">
+              Page {safeInterestedPage} of {interestedTotalPages}
+            </span>
+            <button
+              type="button"
+              className="btn btn-page"
+              disabled={safeInterestedPage >= interestedTotalPages || loading}
+              onClick={() => handleInterestedPageChange(safeInterestedPage + 1)}
+            >
+              Next
+            </button>
+          </div>
+        </div>
       </section>
 
       {/* Stopped Kilns Details Table */}
@@ -243,12 +353,13 @@ export default function InterestedPageModule() {
             <div className="heading-row">
               <h2 id="stopped-details-heading">Stopped Kilns &amp; Reasons</h2>
               <span className="count-pill">
-                {(data?.stoppedRecords.length ?? 0).toLocaleString()} rows
+                {stoppedTotal.toLocaleString()} {stoppedTotal === 1 ? "row" : "rows"}
               </span>
             </div>
           </div>
         </div>
         <div
+          ref={stoppedWrapperRef}
           className="table-wrapper"
           tabIndex={0}
           role="region"
@@ -267,15 +378,21 @@ export default function InterestedPageModule() {
               </tr>
             </thead>
             <tbody>
-              {!data || data.stoppedRecords.length === 0 ? (
+              {loading && !data ? (
+                <tr>
+                  <td colSpan={7} className="empty-cell">
+                    Loading records…
+                  </td>
+                </tr>
+              ) : stoppedPageRows.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="empty-cell">
                     No stopped kiln records match the current filters.
                   </td>
                 </tr>
               ) : (
-                data.stoppedRecords.map((rec, idx) => (
-                  <tr key={`${rec.kilnId}-${rec.recordDate}-${idx}`}>
+                stoppedPageRows.map((rec, idx) => (
+                  <tr key={`${rec.kilnId}-${rec.recordDate}-${stoppedStartIdx + idx}`}>
                     <th scope="row">{rec.kilnId}</th>
                     <td data-label="Kiln Label" title={rec.kilnLabel}>
                       {rec.kilnLabel}
@@ -294,6 +411,51 @@ export default function InterestedPageModule() {
               )}
             </tbody>
           </table>
+        </div>
+        <div className="table-footer">
+          <div className="footer-info">
+            {stoppedTotal === 0
+              ? "Showing 0 records"
+              : `Showing ${stoppedStartRow.toLocaleString()}–${stoppedEndRow.toLocaleString()} of ${stoppedTotal.toLocaleString()} records`}
+          </div>
+          <div className="pagination-controls">
+            <label className="page-size-label">
+              Rows:
+              <select
+                aria-label="Stopped Kilns rows per page"
+                value={stoppedPageSize}
+                onChange={(e) => {
+                  setStoppedPageSize(Number(e.target.value) || DEFAULT_PAGE_SIZE);
+                  handleStoppedPageChange(1);
+                }}
+              >
+                {PAGE_SIZE_OPTIONS.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="btn btn-page"
+              disabled={safeStoppedPage <= 1 || loading}
+              onClick={() => handleStoppedPageChange(safeStoppedPage - 1)}
+            >
+              Previous
+            </button>
+            <span className="page-indicator">
+              Page {safeStoppedPage} of {stoppedTotalPages}
+            </span>
+            <button
+              type="button"
+              className="btn btn-page"
+              disabled={safeStoppedPage >= stoppedTotalPages || loading}
+              onClick={() => handleStoppedPageChange(safeStoppedPage + 1)}
+            >
+              Next
+            </button>
+          </div>
         </div>
       </section>
     </>

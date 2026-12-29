@@ -101,6 +101,37 @@ export interface InterestedAnalytics {
   stoppedRecords: StoppedDetailItem[];
 }
 
+export interface CalendarKilnItem {
+  kilnId: string;
+  kilnLabel: string;
+  district: string;
+  upazila: string;
+  visitors: string[];
+  recordDate: string | null;
+  intendedDate: string | null;
+  calendarDate: string;
+  usedFallbackDate: boolean;
+}
+
+export interface CalendarDayBucket {
+  date: string;
+  kilnCount: number;
+  recordCount: number;
+  kilns: CalendarKilnItem[];
+}
+
+export interface CalendarAnalytics {
+  totalRecords: number;
+  uniqueKilns: number;
+  scheduledDays: number;
+  fallbackDateCount: number;
+  todayIso: string;
+  defaultMonth: string; // YYYY-MM
+  monthsWithEvents: string[];
+  days: CalendarDayBucket[];
+  unscheduledRecords: CalendarKilnItem[];
+}
+
 function getFlat(doc: Document): Record<string, unknown> {
   if (typeof doc.flat_data === "object" && doc.flat_data !== null) {
     return doc.flat_data as Record<string, unknown>;
@@ -461,5 +492,93 @@ export async function getInterestedAnalytics(filters: FilterParams): Promise<Int
     interestedRecords,
     stopReasonBreakdown: sortedChartData(stopReasonCounts, false),
     stoppedRecords,
+  };
+}
+
+export async function getCalendarAnalytics(filters: FilterParams): Promise<CalendarAnalytics> {
+  const { repeats } = await fetchFilteredDocs(filters);
+  const todayIso = getLocalTodayIso();
+  const currentMonth = todayIso.slice(0, 7);
+
+  const uniqueKilnSet = new Set<string>();
+  const dayMap = new Map<string, CalendarKilnItem[]>();
+  const unscheduledRecords: CalendarKilnItem[] = [];
+  let totalRecords = 0;
+  let fallbackDateCount = 0;
+
+  for (const doc of repeats) {
+    const flat = getFlat(doc);
+    const activities = splitOdkTokens(flat.activities_done);
+    if (!activities.includes("interested_loading_zig_zag_2")) continue;
+
+    totalRecords += 1;
+    const kilnId = String(flat.current_kiln_id ?? "").trim() || "Unknown Kiln";
+    const kilnLabel = String(flat.current_kiln_label ?? "").trim() || kilnId;
+    const district = extractDistrict(doc as Record<string, unknown>, true);
+    const upazila = extractUpazila(doc as Record<string, unknown>, true);
+    const visitors = splitOdkTokens(flat.visitor_repeat).map((v) => formatLabel(v));
+    const recordDate = extractRecordDate(doc as Record<string, unknown>, true);
+    const intendedDate = toIsoDateOnly(flat.zigzag_2_interested);
+
+    if (kilnId !== "Unknown Kiln") uniqueKilnSet.add(kilnId);
+
+    const calendarDate = intendedDate || recordDate;
+    const usedFallbackDate = !intendedDate && Boolean(recordDate);
+    if (usedFallbackDate) fallbackDateCount += 1;
+
+    const item: CalendarKilnItem = {
+      kilnId,
+      kilnLabel,
+      district,
+      upazila,
+      visitors,
+      recordDate,
+      intendedDate,
+      calendarDate: calendarDate || "",
+      usedFallbackDate,
+    };
+
+    if (!calendarDate) {
+      unscheduledRecords.push(item);
+      continue;
+    }
+
+    const list = dayMap.get(calendarDate) || [];
+    list.push(item);
+    dayMap.set(calendarDate, list);
+  }
+
+  const days: CalendarDayBucket[] = Array.from(dayMap.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, kilns]) => {
+      kilns.sort((a, b) => a.kilnId.localeCompare(b.kilnId));
+      const distinctKilns = new Set(kilns.map((k) => k.kilnId));
+      return {
+        date,
+        kilnCount: distinctKilns.size,
+        recordCount: kilns.length,
+        kilns,
+      };
+    });
+
+  const monthsWithEvents = Array.from(new Set(days.map((d) => d.date.slice(0, 7)))).sort();
+
+  let defaultMonth = currentMonth;
+  if (monthsWithEvents.length > 0 && !monthsWithEvents.includes(currentMonth)) {
+    // Pick the nearest upcoming month with events, or the latest available month
+    const upcoming = monthsWithEvents.find((m) => m >= currentMonth);
+    defaultMonth = upcoming || monthsWithEvents[monthsWithEvents.length - 1];
+  }
+
+  return {
+    totalRecords,
+    uniqueKilns: uniqueKilnSet.size,
+    scheduledDays: days.length,
+    fallbackDateCount,
+    todayIso,
+    defaultMonth,
+    monthsWithEvents,
+    days,
+    unscheduledRecords,
   };
 }
