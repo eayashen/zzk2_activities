@@ -5,6 +5,24 @@ import type { ActivitiesAnalytics } from "@/lib/analytics-service";
 import { formatLabel } from "@/lib/filters";
 import { useFilters } from "@/components/FilterContext";
 
+function formatInterestedDates(raw: string): string {
+  return raw
+    .split(",")
+    .map((part) => {
+      const trimmed = part.trim();
+      const match = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!match) return trimmed;
+      const dt = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+      const monthName = dt.toLocaleDateString("en-US", {
+        month: "short",
+        timeZone: "UTC",
+      });
+      return `${monthName} ${Number(match[3])}`;
+    })
+    .filter(Boolean)
+    .join(", ");
+}
+
 function activityChipVariant(code: string): string {
   if (code === "loading_zig_zag_2" || code === "cont_loading_zig_zag_2") {
     return "activity-chip activity-chip--adopted";
@@ -195,8 +213,11 @@ export default function ActivitiesPageModule() {
                     )}
 
                     {day.interestedDate && (
-                      <div className="day-detail day-detail--interested">
-                        <strong>Interested Date:</strong> {day.interestedDate}
+                      <div
+                        className="day-detail day-detail--interested"
+                        title={day.interestedDate}
+                      >
+                        <strong>Next follow-up:</strong> {formatInterestedDates(day.interestedDate)}
                       </div>
                     )}
 
