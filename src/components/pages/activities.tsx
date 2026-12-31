@@ -62,10 +62,14 @@ export default function ActivitiesPageModule() {
         k.kilnLabel.toLowerCase().includes(q) ||
         k.district.toLowerCase().includes(q) ||
         k.upazila.toLowerCase().includes(q) ||
-        k.days.some((d) =>
-          d.activities.some(
-            (a) => a.code.toLowerCase().includes(q) || a.label.toLowerCase().includes(q)
-          )
+        k.days.some(
+          (d) =>
+            d.activities.some(
+              (a) => a.code.toLowerCase().includes(q) || a.label.toLowerCase().includes(q)
+            ) ||
+            (d.otherActivity && d.otherActivity.toLowerCase().includes(q)) ||
+            (d.interestedDate && d.interestedDate.toLowerCase().includes(q)) ||
+            (d.stopReason && d.stopReason.toLowerCase().includes(q))
         )
     );
   }, [data?.kilns, kilnQuery]);
@@ -188,6 +192,18 @@ export default function ActivitiesPageModule() {
 
                     {day.otherActivity && (
                       <div className="day-visitors">Other: {day.otherActivity}</div>
+                    )}
+
+                    {day.interestedDate && (
+                      <div className="day-detail day-detail--interested">
+                        <strong>Interested Date:</strong> {day.interestedDate}
+                      </div>
+                    )}
+
+                    {day.stopReason && (
+                      <div className="day-detail day-detail--stopped">
+                        <strong>Stop Reason:</strong> {day.stopReason}
+                      </div>
                     )}
 
                     {day.visitors.length > 0 && (

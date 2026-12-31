@@ -35,6 +35,8 @@ export interface KilnDayEntry {
   activities: { code: string; label: string }[];
   visitors: string[];
   otherActivity: string | null;
+  interestedDate: string | null;
+  stopReason: string | null;
   entryCount: number;
 }
 
@@ -234,6 +236,8 @@ export async function getActivitiesAnalytics(filters: FilterParams): Promise<Act
         activities: Set<string>;
         visitors: Set<string>;
         others: Set<string>;
+        interestedDates: Set<string>;
+        stopReasons: Set<string>;
         entryCount: number;
       }
     >;
@@ -273,13 +277,16 @@ export async function getActivitiesAnalytics(filters: FilterParams): Promise<Act
         activities: new Set<string>(),
         visitors: new Set<string>(),
         others: new Set<string>(),
+        interestedDates: new Set<string>(),
+        stopReasons: new Set<string>(),
         entryCount: 0,
       };
       acc.byDate.set(recDate, dayBucket);
     }
 
     dayBucket.entryCount += 1;
-    for (const token of splitOdkTokens(flat.activities_done)) {
+    const activityTokens = splitOdkTokens(flat.activities_done);
+    for (const token of activityTokens) {
       dayBucket.activities.add(token);
     }
     for (const v of splitOdkTokens(flat.visitor_repeat)) {
@@ -288,6 +295,23 @@ export async function getActivitiesAnalytics(filters: FilterParams): Promise<Act
     const otherText = String(flat.other_activities_done ?? "").trim();
     if (otherText) {
       dayBucket.others.add(otherText);
+    }
+    if (
+      activityTokens.includes("loading_zig_zag_2") ||
+      activityTokens.includes("interested_loading_zig_zag_2")
+    ) {
+      const interestedRaw =
+        toIsoDateOnly(flat.zigzag_2_interested) ||
+        String(flat.zigzag_2_interested ?? "").trim();
+      if (interestedRaw) {
+        dayBucket.interestedDates.add(interestedRaw);
+      }
+    }
+    if (activityTokens.includes("stop_loading_zig_zag_2")) {
+      const stopReasonText = String(flat.zigzag_2_stop_reason ?? "").trim();
+      if (stopReasonText) {
+        dayBucket.stopReasons.add(stopReasonText);
+      }
     }
   }
 
@@ -314,6 +338,12 @@ export async function getActivitiesAnalytics(filters: FilterParams): Promise<Act
         activities,
         visitors: Array.from(bucket.visitors).map((v) => formatLabel(v)),
         otherActivity: bucket.others.size > 0 ? Array.from(bucket.others).join("; ") : null,
+        interestedDate:
+          bucket.interestedDates.size > 0
+            ? Array.from(bucket.interestedDates).sort().join(", ")
+            : null,
+        stopReason:
+          bucket.stopReasons.size > 0 ? Array.from(bucket.stopReasons).join("; ") : null,
         entryCount: bucket.entryCount,
       };
     });

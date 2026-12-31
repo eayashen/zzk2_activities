@@ -1120,6 +1120,26 @@ body {
   color: var(--text-muted);
 }
 
+.day-detail {
+  font-size: 0.78rem;
+  line-height: 1.35;
+  padding: 0.3rem 0.5rem;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+.day-detail--interested {
+  background: var(--accent-soft);
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+}
+
+.day-detail--stopped {
+  background: var(--rose-soft);
+  color: var(--rose-text);
+  border: 1px solid #fecdd3;
+}
+
 /* =========================================================
    Leaderboard & Reasons Lists
    ========================================================= */
