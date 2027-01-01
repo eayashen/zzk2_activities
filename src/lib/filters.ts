@@ -63,7 +63,7 @@ export function splitOdkTokens(value: unknown): string[] {
 const KNOWN_LABELS: Record<string, string> = {
   kiln_visit: "Kiln Visit",
   training_multiple_kiln_worker: "Training (Multiple Kiln Workers)",
-  meeting_training_multiple_kiln_worker: "Meeting / Training (Multiple Kilns)",
+  meeting_training_multiple_kiln_worker: "Meeting / Orientation (Multiple Kilns)",
   loading_zig_zag_2: "Loading Zig-Zag 2",
   cont_loading_zig_zag_2: "Continue Loading Zig-Zag 2",
   interested_loading_zig_zag_2: "Interested in Zig-Zag 2",
@@ -71,7 +71,7 @@ const KNOWN_LABELS: Record<string, string> = {
   stop_loading_zig_zag_2: "Stopped Loading Zig-Zag 2",
   singleman_firing: "Single-Man Firing",
   train_workers: "Train Workers",
-  meeting_training: "Meeting / Training",
+  meeting_training: "Meeting / Orientation",
   other: "Other",
 };
 
